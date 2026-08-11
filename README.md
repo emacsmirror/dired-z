@@ -11,7 +11,8 @@ so you can keep choosing a directory without restarting the command.
 
 This gives Dired the same everyday convenience as zoxide while staying inside
 Emacs. The index is implemented and maintained entirely in Emacs Lisp;
-`dired-z` does not invoke zoxide or read or modify its database.
+normal use does not require zoxide. An optional command can import paths from
+zoxide without modifying its database.
 
 Requires Emacs 29.1 or later.
 
@@ -40,6 +41,15 @@ If you prefer not to change the ordinary Dired prompt, enable recording only:
 
 Then use `M-x dired-z-open` for indexed jumps. The package does not bind a key.
 
+## Importing from zoxide
+
+If zoxide is installed, run `M-x dired-z-import-zoxide` to seed the dired-z
+index from its known paths. New paths start with a count of one, existing
+dired-z counts are preserved, and running the import again is safe.
+
+The import reads paths through the zoxide command-line interface. It does not
+modify the zoxide database or enable continuous synchronization.
+
 ## Comparison with zoxide.el
 
 [`zoxide.el`](https://github.com/Vonfry/zoxide.el) is an Emacs frontend to the
@@ -48,7 +58,7 @@ interaction entirely in Emacs Lisp.
 
 |                   | `dired-z`                                                         | `zoxide.el`                                                                 |
 |-------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| Dependency        | Emacs only                                                        | The `zoxide` executable                                                     |
+| Dependency        | Emacs only; zoxide is optional for importing                      | The `zoxide` executable                                                     |
 | Database          | Its own path and visit-count index                                | The zoxide database shared with your shell                                  |
 | Recording         | Automatic while `dired-z-mode` is active                          | Call `zoxide-add`, usually from user-configured hooks                       |
 | Dired interaction | Works inside the ordinary Dired prompt, or through `dired-z-open` | Uses generic callbacks; Dired integration is supplied by user configuration |

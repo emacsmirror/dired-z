@@ -369,5 +369,35 @@
           (should (eq :prompt opened)))
       (delete-directory root t))))
 
+(ert-deftest dired-z-import-zoxide-merges-paths-idempotently ()
+  (let* ((root (make-temp-file "dired-z-test-" t))
+         (dired-z-file (expand-file-name "index.eld" root))
+         (existing (file-name-as-directory
+                    (expand-file-name "a-existing" root)))
+         (imported (file-name-as-directory
+                    (expand-file-name "b-new path" root)))
+         (missing (file-name-as-directory
+                   (expand-file-name "c-missing" root))))
+    (unwind-protect
+        (progn
+          (make-directory existing)
+          (dired-z-load)
+          (dired-z-record-directory existing)
+          (dired-z-record-directory existing)
+          (cl-letf (((symbol-function 'executable-find)
+                     (lambda (_command) "/usr/bin/zoxide"))
+                    ((symbol-function 'process-file)
+                     (lambda (&rest _arguments)
+                       (insert existing "\n" imported "\n"
+                               missing "\nrelative\n")
+                       0)))
+            (should (= 2 (dired-z-import-zoxide)))
+            (should (= 0 (dired-z-import-zoxide))))
+          (should (equal (list (cons existing 2)
+                               (cons imported 1)
+                               (cons missing 1))
+                         (dired-z-load))))
+      (delete-directory root t))))
+
 (provide 'dired-z-test)
 ;;; dired-z-test.el ends here

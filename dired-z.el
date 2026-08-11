@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 Chen Yibin
 
 ;; Author: Chen Yibin
-;; Version: 0.1.0
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: files, convenience
 ;; URL: https://github.com/yibie/dired-z
@@ -27,6 +27,8 @@
 
 ;; dired-z records successfully entered local directories and opens the
 ;; highest-count match directly in Dired.
+;; Existing zoxide paths can be imported explicitly with
+;; `dired-z-import-zoxide'.
 ;;
 ;; Enable automatic recording with:
 ;;
@@ -160,6 +162,36 @@ Return its new count, or nil when DIRECTORY is remote or unavailable."
                       (error-message-string error-data))
               :warning)))
           count)))))
+
+;;;###autoload
+(defun dired-z-import-zoxide ()
+  "Import new directory paths from zoxide with an initial count of one.
+Existing dired-z counts are preserved.  Return the number of paths imported."
+  (interactive)
+  (let ((executable (executable-find "zoxide")))
+    (unless executable
+      (user-error "dired-z: zoxide executable not found"))
+    (let ((default-directory temporary-file-directory)
+          output)
+      (with-temp-buffer
+        (let ((status (process-file executable nil t nil
+                                    "query" "--all" "--list")))
+          (unless (eq status 0)
+            (user-error "dired-z: zoxide query failed (status %s)" status)))
+        (setq output (buffer-string)))
+      (dired-z--ensure-loaded)
+      (let ((imported 0))
+        (dolist (directory (split-string output "[\r\n]+" t))
+          (when (file-name-absolute-p directory)
+            (let ((path (dired-z--normalize directory)))
+              (when (and path (not (gethash path dired-z--index)))
+                (puthash path 1 dired-z--index)
+                (setq imported (1+ imported))))))
+        (when (> imported 0)
+          (dired-z-save))
+        (when (called-interactively-p 'interactive)
+          (message "dired-z: Imported %d directories from zoxide" imported))
+        imported))))
 
 (defun dired-z--current-context ()
   "Return the current buffer and its entered local directory."
